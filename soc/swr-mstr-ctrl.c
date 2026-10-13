@@ -948,6 +948,10 @@ static void swrm_wait_for_fifo_avail(struct swr_mstr_ctrl *swrm, int swrm_rd_wr)
 	u32 fifo_outstanding_cmd;
 	u32 fifo_retry_count = SWR_OVERFLOW_RETRY_COUNT;
 
+	if (!READ_ONCE(swrm->dev_up)) {
+		pr_debug("%s  swrm->dev_up not up , return \n",__func__);
+		return;
+	}
 	if (swrm_rd_wr) {
 		/* Check for fifo underflow during read */
 		/* Check no of outstanding commands in fifo before read */
@@ -3828,7 +3832,7 @@ static int swrm_runtime_resume(struct device *dev)
 			swrm->req_clk_switch = false;
 		mutex_unlock(&swrm->reslock);
 		mutex_unlock(&swrm->runtime_lock);
-		return 0;
+		return -ENODEV;
 	}
 
 	if (swrm_request_hw_vote(swrm, LPASS_AUDIO_CORE, true)) {
