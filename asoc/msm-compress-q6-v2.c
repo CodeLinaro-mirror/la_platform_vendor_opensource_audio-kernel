@@ -1658,7 +1658,7 @@ static int msm_compr_configure_dsp_for_playback
 		if (ret < 0) {
 			pr_err("%s:ASM open write err[%d] for compr type[%d]\n",
 				__func__, ret, prtd->compr_passthr);
-			return -ENOMEM;
+			return ret;
 		}
 		prtd->gapless_state.stream_opened[stream_index] = 1;
 
