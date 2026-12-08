@@ -3963,21 +3963,22 @@ static int msm_compr_dec_params_put(struct snd_kcontrol *kcontrol,
 			__func__, fe_id);
 		return -EINVAL;
 	}
-
+	mutex_lock(&pdata->lock);
 	cstream = pdata->cstream[fe_id];
 	dec_params = pdata->dec_params[fe_id];
 
 	if (!cstream || !dec_params) {
 		pr_err("%s: stream or dec_params inactive\n", __func__);
+		mutex_unlock(&pdata->lock);
 		return -EINVAL;
 	}
 	prtd = cstream->runtime->private_data;
 	if (!prtd) {
 		pr_err("%s: cannot set dec_params\n", __func__);
+		mutex_unlock(&pdata->lock);
 		return -EINVAL;
 	}
 
-	mutex_lock(&pdata->lock);
 	switch (prtd->codec) {
 	case FORMAT_MP3:
 	case FORMAT_MPEG4_AAC:
@@ -4295,20 +4296,21 @@ static int msm_compr_ion_fd_map_put(struct snd_kcontrol *kcontrol,
 			__func__, fe_id);
 		return -EINVAL;
 	}
-
+	mutex_lock(&pdata->lock);
 	cstream = pdata->cstream[fe_id];
 	if (cstream == NULL) {
 		pr_err("%s cstream is null\n", __func__);
+		mutex_unlock(&pdata->lock);
 		return -EINVAL;
 	}
 
 	prtd = cstream->runtime->private_data;
 	if (!prtd) {
 		pr_err("%s: prtd is null\n", __func__);
+		mutex_unlock(&pdata->lock);
 		return -EINVAL;
 	}
 
-	mutex_lock(&pdata->lock);
 	if (prtd->audio_client == NULL) {
 		pr_err("%s: audio_client is null\n", __func__);
 		ret = -EINVAL;
@@ -4364,18 +4366,16 @@ static int msm_compr_rtic_event_ack_put(struct snd_kcontrol *kcontrol,
 	}
 
 	memcpy(&param_length, ucontrol->value.bytes.data,
-		sizeof(param_length));
-	if ((param_length + sizeof(param_length))
-		>= sizeof(ucontrol->value.bytes.data)) {
-		pr_err("%s param length=%d  exceeds limit",
+	    sizeof(param_length));
+	if (param_length < 0 ||
+	    (size_t)param_length >
+	    sizeof(ucontrol->value.bytes.data) - sizeof(param_length)) {
+		pr_err("%s: invalid param length=%d\n",
 			__func__, param_length);
 		ret = -EINVAL;
 		goto done;
-	}
-
-	ret = q6asm_send_rtic_event_ack(prtd->audio_client,
-			ucontrol->value.bytes.data + sizeof(param_length),
-			param_length);
+        }
+	ret = q6asm_send_rtic_event_ack(prtd->audio_client,ucontrol->value.bytes.data + sizeof(param_length),(uint32_t)param_length);
 	if (ret < 0)
 		pr_err("%s: failed to send rtic event ack, err = %d\n",
 			__func__, ret);
